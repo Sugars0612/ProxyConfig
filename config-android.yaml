@@ -1,0 +1,360 @@
+# -- 全局配置 --
+mixed-port: 7890
+
+# 允许局域网设备访问配置
+allow-lan: false
+
+ipv6: false
+mode: rule
+log-level: info
+
+# 加速策略
+tcp-concurrent: true
+unified-delay: true
+
+
+# ══ 配置持久化 ════════════════════════════════════════════════
+profile:
+  store-selected: true    # 记住你在 Web UI 中的节点选择，重启后不丢失
+  store-fake-ip: true     # 持久化 fake-ip 映射表
+
+# -- Tun 配置 -- 
+tun:
+  # 启动 TUN 透明代理
+  enable: true
+
+  # TUN 网卡名
+  device: Mihomo
+
+  # TUN 网络协议栈
+  stack: mixed
+
+  # 配置自动路由/自动选择接口/严格路由模式
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+
+
+  # 接管 DNS 请求给mihomo处理
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+
+# -- 面板配置 --
+external-controller: 127.0.0.1:9090
+secret: "sugar0612"
+external-ui: ui
+external-ui-name: zashboard
+external-ui-url: "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip"
+
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  ipv6: false
+  prefer-h3: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+
+  # fake-ip 白名单：这些域名不返回假 IP，直接正常解析
+  # 主要是局域网服务、NTP、游戏 STUN 等不适合 fake-ip 的场景
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "*.localhost"
+    - "time.windows.com"
+    - "time.nist.gov"
+    - "time.apple.com"
+    - "+.stun.*.*"
+    - "+.stun.*.*.*"
+    - "+.xboxlive.com"
+    - "+.nintendo.net"
+
+  # 解析代理节点域名用的 DNS（避免代理节点域名本身被污染）
+  proxy-server-nameserver:
+    - https://223.5.5.5/dns-query
+    - https://doh.pub/dns-query
+
+  # default-nameserver: 引导DNS 解析nameserver的DNS
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+  # nameserver：国内 DNS，并发查询取最快结果
+  nameserver:
+    # - system # 使用路由器下发的DNS 确认当前网络环境安全使用最好
+    - https://dns.alidns.com/dns-query #  阿里 Doh
+    - https://doh.pub/dns-query #  腾讯 Doh
+
+# -- 域名嗅探 --
+sniffer:
+  enable: true
+  # override-destination：用嗅探到的真实域名覆盖连接目标
+  # 在 TUN 模式下必须开启，否则拿到的是 IP，域名规则无法匹配
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "Mijia Cloud"            # 小米云，跳过嗅探
+    - "+.push.apple.com"       # 苹果推送
+
+
+# -- 订阅机场配置-- 
+proxy-providers:
+  Zou-Airport:
+    url: "https://z-sub.xn--8pr28c250c1edz9a.xn--fiqs8s/api/v1/client/subscribe?token=bb1447c6804fd2e8d7f3cbbda0ec9afd"
+    type: http
+    interval: 86400
+    # 自动检查节点是否可用
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+    # 通过直连方式下载、更新订阅
+    proxy: DIRECT 
+    # 自定义下载订阅时携带的 HTTP 请求头
+    header:
+      User-Agent:
+      - "Clash.meta"
+    # 统一覆盖订阅中代理节点的配置属性
+    override:
+      udp: true
+      skip-cert-verify: true
+
+# -- 自定义节点代理
+# proxies:
+#  - name: LAN-V2RAY-SOCKS5
+#    type: socks5
+#    server: 192.168.35.7
+#    port: 9997
+#    udp: true
+#  - name: LAN-WINDOWS-SOCKS5
+#    type: socks5
+#    server: 192.168.35.92
+#    port: 8888
+#    udp: true
+
+# ── 代理组 ────────────────────────────────────────────────────
+proxy-groups:
+  # 顶层入口：手动选哪个就用哪个
+  - name: "🚀 节点选择"
+    type: select
+    include-all: true          # include-all: true 自动包含所有 proxy-providers和proxies 的节点
+    proxies:
+      - "♻️ 自动选择"
+      - "🇭🇰 香港自动"
+      - "🇹🇼 台湾自动"
+      - "🇯🇵 日本自动"
+      - "🇸🇬 新加坡自动"
+      - "🇺🇸 美国自动"
+      - DIRECT
+
+  # 全局自动选择
+  - name: "♻️ 自动选择"
+    type: url-test
+    include-all: true
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300              # 测速间隔
+    tolerance: 50              # 延迟差在 50ms 内不触发切换，避免抖动
+    timeout: 2000              # 单次测速超时时间
+    lazy: true                 # 延迟测速 没有被使用时候不测速
+
+  - name: "✈️ Telegram"
+    type: select
+    include-all: true
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
+
+  - name: "🤖 AI服务"
+    type: select
+    include-all: true
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
+
+  - name: "📺️ 流媒体"
+    type: select
+    include-all: true
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
+
+  # 地区自动测速
+  - name: "🇭🇰 香港自动"
+    type: url-test
+    include-all: true
+    filter: "(?i)(香港|Hong Kong|HK)"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    timeout: 2000
+    lazy: true
+
+  - name: "🇹🇼 台湾自动"
+    type: url-test
+    include-all: true
+    filter: "(?i)(台湾|台灣|台北|新北|高雄|Taiwan|TW)"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    timeout: 2000
+    lazy: true
+
+  - name: "🇯🇵 日本自动"
+    type: url-test
+    include-all: true
+    filter: "(?i)(日本|东京|大阪|Japan|JP)"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    timeout: 2000
+    lazy: true
+
+  - name: "🇸🇬 新加坡自动"
+    type: url-test
+    include-all: true
+    filter: "(?i)(新加坡|狮城|Singapore|SG)"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    timeout: 2000
+    lazy: true
+
+  - name: "🇺🇸 美国自动"
+    type: url-test
+    include-all: true
+    filter: "(?i)(美国|美國|洛杉矶|圣何塞|纽约|United States|USA|US)"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    timeout: 2000
+    lazy: true
+
+  # 兜底：所有未匹配规则的流量
+  - name: "🐟 漏网之鱼"
+    type: select
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
+
+# ==================== 锚点定义 ====================
+
+domain-mrs: &domain-mrs
+  type: http
+  behavior: domain
+  format: mrs
+  interval: 86400
+
+ip-mrs: &ip-mrs
+  type: http
+  behavior: ipcidr
+  format: mrs
+  interval: 86400
+
+rule-txt: &rule-txt
+  type: http
+  behavior: classical
+  format: text
+  interval: 86400
+
+# ==================== 规则集合 ====================
+
+rule-providers:
+  # 私有网络域名
+  private_domain:
+    <<: *domain-mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"
+    path: ./ruleset/private_domain.mrs
+    proxy: DIRECT
+
+  # 私有网络 IP 网段
+  private_ip:
+    <<: *ip-mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs"
+    path: ./ruleset/private_ip.mrs
+    proxy: DIRECT
+
+  # 国内域名
+  cn_domain:
+    <<: *domain-mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
+    path: ./ruleset/cn_domain.mrs
+    proxy: DIRECT
+
+  # 国内IP
+  cn_ip:
+    <<: *ip-mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"
+    path: ./ruleset/cn_ip.mrs
+    proxy: DIRECT
+
+  # 国外域名
+  geolocation-!cn:
+    <<: *domain-mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"
+    path: ./ruleset/geolocation-!cn.mrs
+    proxy: DIRECT
+
+  # 国外AI
+  ai_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/ai.txt
+    path: ./sukkaw_ruleset/ai_non_ip.txt
+
+  apple_intelligence_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/apple_intelligence.txt
+    path: ./sukkaw_ruleset/apple_intelligence_non_ip.txt
+
+  ai_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/ip/ai.txt
+    path: ./sukkaw_ruleset/ai_ip.txt
+
+# Telegram
+  telegram_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/telegram.txt
+    path: ./sukkaw_ruleset/telegram_non_ip.txt
+
+  telegram_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/ip/telegram.txt
+    path: ./sukkaw_ruleset/telegram_ip.txt
+
+ # 所有流媒体
+  stream_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/stream.txt
+    path: ./sukkaw_ruleset/stream_non_ip.txt
+
+  stream_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/ip/stream.txt
+    path: ./sukkaw_ruleset/stream_ip.txt
+
+rules:
+  # 域名规则
+  - RULE-SET,private_domain,DIRECT
+  - RULE-SET,cn_domain,DIRECT
+#  - RULE-SET,speedtest,⏱️ 测速服务
+  - RULE-SET,stream_non_ip,📺️ 流媒体
+  - RULE-SET,ai_non_ip,🤖 AI服务
+  - RULE-SET,apple_intelligence_non_ip,🤖 AI服务
+  - RULE-SET,telegram_non_ip,✈️ Telegram
+  - RULE-SET,geolocation-!cn,🚀 节点选择
+
+  # IP规则
+  - RULE-SET,private_ip,DIRECT,no-resolve
+  - RULE-SET,cn_ip,DIRECT,no-resolve
+  - RULE-SET,stream_ip,📺️ 流媒体,no-resolve
+  - RULE-SET,ai_ip,🤖 AI服务,no-resolve
+  - RULE-SET,telegram_ip,✈️ Telegram,no-resolve
+
+  # 兜底规则
+  - MATCH,🐟 漏网之鱼
