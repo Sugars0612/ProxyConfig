@@ -113,7 +113,7 @@ sniffer:
 # -- 订阅机场配置-- 
 proxy-providers:
   Zou-Airport:
-    url: "机场节点"
+    url: "https://z-sub.xn--8pr28c250c1edz9a.xn--fiqs8s/api/v1/client/subscribe?token=bb1447c6804fd2e8d7f3cbbda0ec9afd"
     type: http
     interval: 86400
     # 自动检查节点是否可用
@@ -169,6 +169,27 @@ proxy-groups:
     tolerance: 50              # 延迟差在 50ms 内不触发切换，避免抖动
     timeout: 2000              # 单次测速超时时间
     lazy: true                 # 延迟测速 没有被使用时候不测速
+
+  - name: "✈️ Telegram"
+    type: select
+    include-all: true
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
+
+  - name: "🤖 AI服务"
+    type: select
+    include-all: true
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
+
+  - name: "📺️ 流媒体"
+    type: select
+    include-all: true
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
 
   # 地区自动测速
   - name: "🇭🇰 香港自动"
@@ -228,67 +249,120 @@ proxy-groups:
       - "🚀 节点选择"
       - DIRECT
 
+# ==================== 锚点定义 ====================
+
+domain-mrs: &domain-mrs
+  type: http
+  behavior: domain
+  format: mrs
+  interval: 86400
+
+ip-mrs: &ip-mrs
+  type: http
+  behavior: ipcidr
+  format: mrs
+  interval: 86400
+
+rule-txt: &rule-txt
+  type: http
+  behavior: classical
+  format: text
+  interval: 86400
+
 # ==================== 规则集合 ====================
+
 rule-providers:
   # 私有网络域名
   private_domain:
-    type: http
-    behavior: domain
-    format: mrs
-    interval: 86400
+    <<: *domain-mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"
     path: ./ruleset/private_domain.mrs
     proxy: DIRECT
 
   # 私有网络 IP 网段
   private_ip:
-    type: http
-    behavior: ipcidr
-    format: mrs
-    interval: 86400
+    <<: *ip-mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs"
     path: ./ruleset/private_ip.mrs
     proxy: DIRECT
   
   # 国内域名
   cn_domain:
-    type: http
-    behavior: domain
-    format: mrs
-    interval: 86400
+    <<: *domain-mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
     path: ./ruleset/cn_domain.mrs
     proxy: DIRECT
   
   # 国内IP
   cn_ip:
-    type: http
-    behavior: ipcidr
-    format: mrs
-    interval: 86400
+    <<: *ip-mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"
     path: ./ruleset/cn_ip.mrs
     proxy: DIRECT
 
   # 国外域名
   geolocation-!cn:
-    type: http
-    behavior: domain
-    format: mrs
-    interval: 86400
+    <<: *domain-mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"
     path: ./ruleset/geolocation-!cn.mrs
     proxy: DIRECT
+
+  # 国外AI
+  ai_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/ai.txt
+    path: ./sukkaw_ruleset/ai_non_ip.txt
+
+  apple_intelligence_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/apple_intelligence.txt
+    path: ./sukkaw_ruleset/apple_intelligence_non_ip.txt
+
+  ai_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/ip/ai.txt
+    path: ./sukkaw_ruleset/ai_ip.txt
+
+# Telegram
+  telegram_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/telegram.txt
+    path: ./sukkaw_ruleset/telegram_non_ip.txt
+
+  telegram_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/ip/telegram.txt
+    path: ./sukkaw_ruleset/telegram_ip.txt
+
+ # 所有流媒体
+  stream_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/stream.txt
+    path: ./sukkaw_ruleset/stream_non_ip.txt
+
+  stream_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/ip/stream.txt
+    path: ./sukkaw_ruleset/stream_ip.txt
 
 rules:
   # 域名规则
   - RULE-SET,private_domain,DIRECT
   - RULE-SET,cn_domain,DIRECT
+#  - RULE-SET,speedtest,⏱️ 测速服务
+  - RULE-SET,stream_non_ip,📺️ 流媒体
+  - RULE-SET,ai_non_ip,🤖 AI服务
+  - RULE-SET,apple_intelligence_non_ip,🤖 AI服务
+  - RULE-SET,telegram_non_ip,✈️ Telegram
   - RULE-SET,geolocation-!cn,🚀 节点选择
 
   # IP规则
   - RULE-SET,private_ip,DIRECT,no-resolve
   - RULE-SET,cn_ip,DIRECT,no-resolve
+  - RULE-SET,stream_ip,📺️ 流媒体,no-resolve
+  - RULE-SET,ai_ip,🤖 AI服务,no-resolve
+  - RULE-SET,telegram_ip,✈️ Telegram,no-resolve
 
   # 兜底规则
   - MATCH,🐟 漏网之鱼
+
