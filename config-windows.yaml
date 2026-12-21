@@ -179,6 +179,20 @@ proxy-groups:
       - "🚀 节点选择"
       - DIRECT
 
+#  - name: "⏱️ 测速服务"
+#    type: select
+#    include-all: true
+#    proxies:
+#      - "🚀 节点选择"
+#      - DIRECT
+
+  - name: "📺️ 流媒体"
+    type: select
+    include-all: true
+    proxies:
+      - "🚀 节点选择"
+      - DIRECT
+
   # 地区自动测速
   - name: "🇭🇰 香港自动"
     type: url-test
@@ -321,10 +335,29 @@ rule-providers:
     url: https://ruleset.skk.moe/Clash/ip/telegram.txt
     path: ./sukkaw_ruleset/telegram_ip.txt
 
+# speedtest 测速服务
+#  speedtest:
+#    <<: *rule-txt
+#    url: https://ruleset.skk.moe/Clash/domainset/speedtest.txt
+#    path: ./sukkaw_ruleset/speedtest.txt
+
+ # 所有流媒体
+  stream_non_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/non_ip/stream.txt
+    path: ./sukkaw_ruleset/stream_non_ip.txt
+
+  stream_ip:
+    <<: *rule-txt
+    url: https://ruleset.skk.moe/Clash/ip/stream.txt
+    path: ./sukkaw_ruleset/stream_ip.txt
+
 rules:
   # 域名规则
   - RULE-SET,private_domain,DIRECT
   - RULE-SET,cn_domain,DIRECT
+#  - RULE-SET,speedtest,⏱️ 测速服务
+  - RULE-SET,stream_non_ip,📺️ 流媒体
   - RULE-SET,ai_non_ip,🤖 AI服务
   - RULE-SET,apple_intelligence_non_ip,🤖 AI服务
   - RULE-SET,telegram_non_ip,✈️ Telegram
@@ -333,6 +366,7 @@ rules:
   # IP规则
   - RULE-SET,private_ip,DIRECT,no-resolve
   - RULE-SET,cn_ip,DIRECT,no-resolve
+  - RULE-SET,stream_ip,📺️ 流媒体,no-resolve
   - RULE-SET,ai_ip,🤖 AI服务,no-resolve
   - RULE-SET,telegram_ip,✈️ Telegram,no-resolve
 
