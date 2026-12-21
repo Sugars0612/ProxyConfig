@@ -128,7 +128,7 @@ proxy-providers:
       skip-cert-verify: true
 
 # -- 自定义节点代理
-proxies:
+# proxies:
  # - name: LAN-V2RAY-SOCKS5
  #   type: socks5
  #   server: 192.168.35.7
